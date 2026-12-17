@@ -146,7 +146,7 @@
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
           <span>Acceso inicial: <strong class="text-slate-700 dark:text-slate-200">admin / admin123</strong></span>
           <span id="sync-badge-login" class="inline-flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Conectando...
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Modo local / Pendiente de Firebase
           </span>
         </div>
       </form>
@@ -172,9 +172,9 @@
 
         <!-- Right Controls -->
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div id="realtime-status" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Tiempo real</span>
+          <div id="realtime-status" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span>Modo local / Pendiente de Firebase</span>
           </div>
 
           <button id="theme-toggle" title="Cambiar modo claro/oscuro"
@@ -526,8 +526,74 @@
       <!-- ==================== TAB 4: CONFIGURACIÓN / EQUIPO ==================== -->
       <section id="tab-config" class="tab-panel hidden space-y-6 fade-in">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Configuración, Sincronización y Equipo</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Administra los usuarios que ingresan a la plataforma y conecta el Webhook de Google Apps Script para enviar invitaciones reales de Google Calendar.</p>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Configuración, Sincronización en la Nube y Equipo</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Conecta tu proyecto de Firebase Firestore para sincronizar plazos, vehículos y equipo en tiempo real entre dispositivos, y configura recordatorios de Google Calendar.</p>
+        </div>
+
+        <!-- Conexión Firebase Firestore en la Nube -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i>
+                Conexión en Tiempo Real con Firebase Firestore
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pega tu bloque <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">firebaseConfig</code> o completa los campos de tu proyecto.</p>
+            </div>
+            <span id="config-cloud-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 self-start sm:self-auto">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>Modo local / Pendiente de Firebase</span>
+            </span>
+          </div>
+
+          <div>
+            <label for="fb-paste-block" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Pegar bloque firebaseConfig completo (opcional, autocompleta abajo)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <textarea id="fb-paste-block" rows="2" placeholder='Ej: apiKey: "...", authDomain: "...firebaseapp.com", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..."'
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+              <button type="button" id="fb-parse-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold transition shrink-0">
+                Autocompletar campos
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label for="fb-apiKey" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">apiKey *</label>
+              <input id="fb-apiKey" type="text" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="fb-authDomain" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">authDomain *</label>
+              <input id="fb-authDomain" type="text" placeholder="tu-proyecto.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="fb-projectId" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">projectId *</label>
+              <input id="fb-projectId" type="text" placeholder="tu-proyecto-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="fb-storageBucket" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">storageBucket</label>
+              <input id="fb-storageBucket" type="text" placeholder="tu-proyecto.firebasestorage.app" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="fb-messagingSenderId" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">messagingSenderId</label>
+              <input id="fb-messagingSenderId" type="text" placeholder="1234567890" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="fb-appId" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">appId *</label>
+              <input id="fb-appId" type="text" placeholder="1:123456:web:abcdef" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" id="fb-save-connect-btn" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+              <span>Guardar y conectar Firestore</span>
+            </button>
+            <button type="button" id="fb-test-sync-btn" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Probar conexión / Sincronizar ahora</span>
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -840,31 +906,34 @@
 
   <!-- ==================== APPLICATION SCRIPT (FIREBASE + GEMINI + UI) ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
+      getFirestore, collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // -------------------- Global Environment --------------------
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'regimiento-log3-app';
+    const LOCAL_BACKUP_KEY = 'gestor_operacional_cloud_backup_v1';
     let db = null;
     let auth = null;
     let currentUserAuth = null;
-    let useFirebase = false;
+    let isCloudConnected = false;
+    let unsubscribers = [];
 
     // App State
     let currentSessionUser = null;
     let plazosList = [];
     let vehiculosList = [];
     let usersList = [];
+    let equipoList = [];
     let gasWebhookUrl = '';
     let activeCalendarDeadline = null;
     let pendingConfirmAction = null;
     let uploadedImageBase64 = null;
     let uploadedImageMime = null;
 
-    // Default seed data (fallback if offline or first run)
+    // Default seed data (used when initializing Firestore or before cloud config is set)
     const todayStr = (offsetDays = 0) => {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -890,14 +959,122 @@
       { id: 'seed-v4', modelo: 'Camión Mercedes Atego', ppu: 'EJ-6190', estado: 'No disponible', tipo: 'Campaña', tf: false, obs: 'En taller por cambio de embrague.' }
     ];
 
-    // -------------------- Initialize Firebase --------------------
-    async function initFirebase() {
-      const badge = document.getElementById('sync-badge-login');
+    function loadLocalContingency() {
       try {
-        if (typeof __firebase_config === 'undefined') {
-          throw new Error('Firebase config not present');
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) {
+          usersList = [...defaultUsers];
+          equipoList = [...defaultUsers];
+          plazosList = [...defaultPlazos];
+          vehiculosList = [...defaultVehiculos];
+          return null;
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const parsed = JSON.parse(raw);
+        usersList = Array.isArray(parsed.usersList) && parsed.usersList.length ? parsed.usersList : [...defaultUsers];
+        equipoList = Array.isArray(parsed.equipoList) && parsed.equipoList.length ? parsed.equipoList : [...usersList];
+        plazosList = Array.isArray(parsed.plazosList) ? parsed.plazosList : [...defaultPlazos];
+        vehiculosList = Array.isArray(parsed.vehiculosList) ? parsed.vehiculosList : [...defaultVehiculos];
+        gasWebhookUrl = parsed.gasWebhookUrl || '';
+        return parsed.firebaseConfig || null;
+      } catch (e) {
+        usersList = [...defaultUsers];
+        equipoList = [...defaultUsers];
+        plazosList = [...defaultPlazos];
+        vehiculosList = [...defaultVehiculos];
+        return null;
+      }
+    }
+
+    function saveLocalContingency(firebaseConfig = null) {
+      try {
+        const existing = JSON.parse(localStorage.getItem(LOCAL_BACKUP_KEY) || '{}');
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
+          firebaseConfig: firebaseConfig || existing.firebaseConfig || null,
+          usersList,
+          equipoList,
+          plazosList,
+          vehiculosList,
+          gasWebhookUrl
+        }));
+      } catch (e) {}
+    }
+
+    function updateConnectionUI(connected, labelText = null) {
+      isCloudConnected = connected;
+      const badgeLogin = document.getElementById('sync-badge-login');
+      const rtStatus = document.getElementById('realtime-status');
+      const cfgStatus = document.getElementById('config-cloud-status');
+
+      const text = labelText || (connected
+        ? 'Nube Firestore conectada (Tiempo real)'
+        : 'Modo local / Pendiente de Firebase');
+
+      if (badgeLogin) {
+        badgeLogin.innerHTML = connected
+          ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${text}`
+          : `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ${text}`;
+      }
+
+      if (rtStatus) {
+        rtStatus.className = connected
+          ? 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+          : 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
+        rtStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}"></span><span>${text}</span>`;
+      }
+
+      if (cfgStatus) {
+        cfgStatus.className = connected
+          ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 self-start sm:self-auto'
+          : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 self-start sm:self-auto';
+        cfgStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}"></span><span>${text}</span>`;
+      }
+    }
+
+    function fillFirebaseInputs(cfg) {
+      if (!cfg) return;
+      document.getElementById('fb-apiKey').value = cfg.apiKey || '';
+      document.getElementById('fb-authDomain').value = cfg.authDomain || '';
+      document.getElementById('fb-projectId').value = cfg.projectId || '';
+      document.getElementById('fb-storageBucket').value = cfg.storageBucket || '';
+      document.getElementById('fb-messagingSenderId').value = cfg.messagingSenderId || '';
+      document.getElementById('fb-appId').value = cfg.appId || '';
+    }
+
+    function readFirebaseInputs() {
+      const cfg = {
+        apiKey: document.getElementById('fb-apiKey').value.trim(),
+        authDomain: document.getElementById('fb-authDomain').value.trim(),
+        projectId: document.getElementById('fb-projectId').value.trim(),
+        storageBucket: document.getElementById('fb-storageBucket').value.trim(),
+        messagingSenderId: document.getElementById('fb-messagingSenderId').value.trim(),
+        appId: document.getElementById('fb-appId').value.trim()
+      };
+      if (!cfg.apiKey || !cfg.projectId || !cfg.appId) return null;
+      if (!cfg.authDomain) cfg.authDomain = `${cfg.projectId}.firebaseapp.com`;
+      if (!cfg.storageBucket) cfg.storageBucket = `${cfg.projectId}.firebasestorage.app`;
+      return cfg;
+    }
+
+    function clearSubscriptions() {
+      unsubscribers.forEach(fn => {
+        try { fn(); } catch (e) {}
+      });
+      unsubscribers = [];
+    }
+
+    // -------------------- Initialize Firebase Cloud Firestore --------------------
+    async function connectFirebaseCloud(firebaseConfig, silent = false) {
+      if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) {
+        updateConnectionUI(false, 'Modo local / Pendiente de Firebase');
+        return false;
+      }
+
+      try {
+        clearSubscriptions();
+        for (const existingApp of getApps()) {
+          await deleteApp(existingApp);
+        }
+
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
@@ -908,25 +1085,18 @@
           await signInAnonymously(auth);
         }
         currentUserAuth = auth.currentUser;
-        if (!currentUserAuth) throw new Error('No auth user');
+        if (!currentUserAuth) throw new Error('Autenticación de Firestore no completada');
 
-        useFirebase = true;
-        if (badge) {
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línea (Tiempo real)`;
-        }
-        setupRealtimeListeners();
+        saveLocalContingency(firebaseConfig);
+        updateConnectionUI(true, 'Nube Firestore conectada (Tiempo real)');
+        setupRealtimeListeners(firebaseConfig);
+        if (!silent) showToast('Nube Firestore conectada en tiempo real.');
+        return true;
       } catch (err) {
-        useFirebase = false;
-        usersList = [...defaultUsers];
-        plazosList = [...defaultPlazos];
-        vehiculosList = [...defaultVehiculos];
-        if (badge) {
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Modo Local`;
-        }
-        const rtStatus = document.getElementById('realtime-status');
-        if (rtStatus) {
-          rtStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span><span>Sesión Local</span>`;
-        }
+        console.error('Error conectando Firestore:', err);
+        updateConnectionUI(false, 'Modo local / Pendiente de Firebase');
+        if (!silent) showToast('No se pudo conectar a Firestore. Revisa credenciales y reglas.', 'error');
+        return false;
       }
     }
 
@@ -934,14 +1104,42 @@
       return collection(db, 'artifacts', appId, 'public', 'data', name);
     }
 
-    function setupRealtimeListeners() {
-      if (!useFirebase || !currentUserAuth) return;
+    function configDocRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'config', 'app');
+    }
 
-      // Users listener
-      onSnapshot(colRef('usuarios'), (snap) => {
+    function setupRealtimeListeners(activeConfig) {
+      if (!isCloudConnected || !currentUserAuth || !db) return;
+
+      // 1. config/app listener (persists and shares firebaseConfig & gasWebhookUrl in Firestore)
+      const unsubCfg = onSnapshot(configDocRef(), async (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.gasWebhookUrl !== undefined) {
+            gasWebhookUrl = data.gasWebhookUrl || '';
+            const inp = document.getElementById('gas-webhook-input');
+            if (inp) inp.value = gasWebhookUrl;
+          }
+          if (data.firebaseConfig && data.firebaseConfig.projectId) {
+            fillFirebaseInputs(data.firebaseConfig);
+            saveLocalContingency(data.firebaseConfig);
+          }
+        } else {
+          try {
+            await setDoc(configDocRef(), {
+              firebaseConfig: activeConfig,
+              gasWebhookUrl: gasWebhookUrl || '',
+              updatedAt: new Date().toISOString()
+            }, { merge: true });
+          } catch (e) {}
+        }
+      }, (err) => console.error('Error config/app:', err));
+      unsubscribers.push(unsubCfg);
+
+      // 2. usuarios listener
+      const unsubUsers = onSnapshot(colRef('usuarios'), (snap) => {
         if (snap.empty) {
           usersList = [...defaultUsers];
-          // Seed default admin into Firestore
           defaultUsers.forEach(async (u) => {
             try {
               const { id, ...data } = u;
@@ -951,37 +1149,35 @@
         } else {
           usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         }
+        saveLocalContingency(activeConfig);
         renderUsersTable();
       }, (err) => console.error('Error usuarios:', err));
+      unsubscribers.push(unsubUsers);
 
-      // Plazos listener
-      onSnapshot(colRef('plazos'), (snap) => {
-        if (snap.empty) {
-          plazosList = [...defaultPlazos];
-        } else {
-          plazosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // 3. equipo listener (kept synchronized in Firestore as well)
+      const unsubEquipo = onSnapshot(colRef('equipo'), (snap) => {
+        if (!snap.empty) {
+          equipoList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocalContingency(activeConfig);
         }
+      }, (err) => console.error('Error equipo:', err));
+      unsubscribers.push(unsubEquipo);
+
+      // 4. plazos listener
+      const unsubPlazos = onSnapshot(colRef('plazos'), (snap) => {
+        plazosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocalContingency(activeConfig);
         renderPlazos();
       }, (err) => console.error('Error plazos:', err));
+      unsubscribers.push(unsubPlazos);
 
-      // Vehiculos listener
-      onSnapshot(colRef('vehiculos'), (snap) => {
-        if (snap.empty) {
-          vehiculosList = [...defaultVehiculos];
-        } else {
-          vehiculosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
+      // 5. vehiculos listener
+      const unsubVehiculos = onSnapshot(colRef('vehiculos'), (snap) => {
+        vehiculosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocalContingency(activeConfig);
         renderVehiculos();
       }, (err) => console.error('Error vehiculos:', err));
-
-      // Config listener (GAS webhook)
-      onSnapshot(doc(colRef('config'), 'general'), (snap) => {
-        if (snap.exists()) {
-          gasWebhookUrl = snap.data().gasWebhookUrl || '';
-          const inp = document.getElementById('gas-webhook-input');
-          if (inp) inp.value = gasWebhookUrl;
-        }
-      }, () => {});
+      unsubscribers.push(unsubVehiculos);
     }
 
     // -------------------- Toast Notifications --------------------
@@ -1723,11 +1919,75 @@ Texto adicional del usuario: ${rawText || '(solo imagen)'}`
       });
     };
 
-    // -------------------- Config: GAS Webhook & Copy --------------------
+    // -------------------- Config: Firebase Form, GAS Webhook & Copy --------------------
+    function parseConfigSnippet(raw) {
+      const extract = (key) => {
+        const match = raw.match(new RegExp(`['"]?${key}['"]?\\s*[:=]\\s*['"]([^'"]+)['"]`));
+        return match ? match[1].trim() : '';
+      };
+      return {
+        apiKey: extract('apiKey'),
+        authDomain: extract('authDomain'),
+        projectId: extract('projectId'),
+        storageBucket: extract('storageBucket'),
+        messagingSenderId: extract('messagingSenderId'),
+        appId: extract('appId')
+      };
+    }
+
+    document.getElementById('fb-parse-btn').addEventListener('click', () => {
+      const raw = document.getElementById('fb-paste-block').value.trim();
+      if (!raw) {
+        showToast('Pega primero tu bloque firebaseConfig.', 'error');
+        return;
+      }
+      const parsed = parseConfigSnippet(raw);
+      fillFirebaseInputs(parsed);
+      showToast('Campos completados desde el bloque pegado.');
+    });
+
+    document.getElementById('fb-save-connect-btn').addEventListener('click', async () => {
+      const cfg = readFirebaseInputs();
+      if (!cfg) {
+        showToast('Completa al menos apiKey, projectId y appId.', 'error');
+        return;
+      }
+      const ok = await connectFirebaseCloud(cfg, false);
+      if (ok && db && currentUserAuth) {
+        try {
+          await setDoc(configDocRef(), {
+            firebaseConfig: cfg,
+            gasWebhookUrl: gasWebhookUrl || '',
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } catch (e) {}
+      }
+    });
+
+    document.getElementById('fb-test-sync-btn').addEventListener('click', async () => {
+      const cfg = readFirebaseInputs() || loadLocalContingency();
+      if (!cfg || !cfg.projectId) {
+        showToast('Ingresa primero los datos de tu proyecto en Firebase.', 'error');
+        return;
+      }
+      const ok = await connectFirebaseCloud(cfg, true);
+      if (ok && db) {
+        try {
+          await getDoc(configDocRef());
+          showToast('Conexión verificada: Nube Firestore conectada (Tiempo real).');
+        } catch (err) {
+          showToast('Conectado, pero revisa las reglas de lectura en Firestore.', 'error');
+        }
+      }
+    });
+
     document.getElementById('save-gas-btn').addEventListener('click', async () => {
       gasWebhookUrl = document.getElementById('gas-webhook-input').value.trim();
-      if (useFirebase && currentUserAuth) {
-        await setDoc(doc(colRef('config'), 'general'), { gasWebhookUrl }, { merge: true });
+      saveLocalContingency();
+      if (isCloudConnected && db && currentUserAuth) {
+        try {
+          await setDoc(configDocRef(), { gasWebhookUrl, updatedAt: new Date().toISOString() }, { merge: true });
+        } catch (e) {}
       }
       showToast('URL del Webhook guardada.');
     });
@@ -1753,7 +2013,21 @@ Texto adicional del usuario: ${rawText || '(solo imagen)'}`
 
     // Boot
     if (window.lucide) lucide.createIcons();
-    initFirebase();
+    const savedConfig = loadLocalContingency();
+    let initialConfig = null;
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      try { initialConfig = JSON.parse(__firebase_config); } catch (e) {}
+    }
+    const configToUse = savedConfig || initialConfig;
+    if (configToUse) {
+      fillFirebaseInputs(configToUse);
+      connectFirebaseCloud(configToUse, true);
+    } else {
+      updateConnectionUI(false, 'Modo local / Pendiente de Firebase');
+      renderPlazos();
+      renderVehiculos();
+      renderUsersTable();
+    }
   </script>
 </body>
 </html>
