@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor Operacional & Plazos IA — Regimiento Logístico N° 3 "Victoria"</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            military: {
+              50: '#f4f7f5',
+              100: '#e3ebe5',
+              600: '#355c44',
+              700: '#2a4a36',
+              800: '#213a2b',
+              900: '#182b20',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Smooth pulsing red animation for deadlines due tomorrow (1 day remaining) */
+    @keyframes redPulseBadge {
+      0%, 100% {
+        background-color: rgb(220, 38, 38);
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
+        transform: scale(1);
+      }
+      50% {
+        background-color: rgb(153, 27, 27);
+        box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
+        transform: scale(1.03);
+      }
+    }
+
+    @keyframes redPulseBorder {
+      0%, 100% {
+        border-color: rgb(239, 68, 68);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35);
+      }
+      50% {
+        border-color: rgb(185, 28, 28);
+        box-shadow: 0 0 12px 2px rgba(239, 68, 68, 0.25);
+      }
+    }
+
+    .pulse-red-badge {
+      animation: redPulseBadge 1.4s ease-in-out infinite;
+    }
+
+    .pulse-red-row {
+      animation: redPulseBorder 1.8s ease-in-out infinite;
+      border-left: 4px solid #dc2626 !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    /* Fade-in transition */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <div class="bg-slate-900 dark:bg-slate-800 px-6 py-7 text-center relative">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-400/30 text-emerald-400 mb-3">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-xl font-bold text-white tracking-tight">Gestor Operacional & Plazos IA</h1>
+        <p class="text-xs text-slate-300 mt-1 font-medium uppercase tracking-wider">Regimiento Logístico N° 3 "Victoria"</p>
+      </div>
+
+      <form id="login-form" class="p-6 space-y-4">
+        <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="login-error-text">Usuario o contraseña incorrectos.</span>
+        </div>
+
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Usuario</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="Ej: admin"
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Contraseña</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition" />
+          </div>
+        </div>
+
+        <button type="submit" id="login-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Ingresar al Sistema</span>
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <span>Acceso inicial: <strong class="text-slate-700 dark:text-slate-200">admin / admin123</strong></span>
+          <span id="sync-badge-login" class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Conectando...
+          </span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="main-app" class="hidden min-h-screen flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold leading-tight truncate text-slate-900 dark:text-white">Gestor Operacional & Plazos IA</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Regimiento Logístico N° 3 "Victoria"</p>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div id="realtime-status" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Tiempo real</span>
+          </div>
+
+          <button id="theme-toggle" title="Cambiar modo claro/oscuro"
+            class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <i data-lucide="moon" id="theme-icon-moon" class="w-4 h-4"></i>
+            <i data-lucide="sun" id="theme-icon-sun" class="w-4 h-4 hidden"></i>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
+            <div class="text-right leading-tight">
+              <p id="header-user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Administrador</p>
+              <p id="header-user-role" class="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wide">Admin</p>
+            </div>
+          </div>
+
+          <button id="logout-btn" title="Cerrar sesión"
+            class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 dark:border-slate-800/80 overflow-x-auto">
+        <nav class="flex gap-1 sm:gap-2 py-2 min-w-max" aria-label="Módulos principales">
+          <button data-tab="plazos" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition bg-emerald-700 text-white shadow-sm">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            <span>Calendario y Plazos</span>
+            <span id="nav-badge-alert" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white pulse-red-badge">0</span>
+          </button>
+
+          <button data-tab="escaner" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="scan-text" class="w-4 h-4"></i>
+            <span>Escáner IA</span>
+          </button>
+
+          <button data-tab="vehiculos" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+            <span>Estado Vehículos</span>
+          </button>
+
+          <button data-tab="config" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Configuración / Equipo</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ==================== TAB 1: CALENDARIO Y PLAZOS ==================== -->
+      <section id="tab-plazos" class="tab-panel space-y-5 fade-in">
+        <!-- Header & Quick Action -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Calendario y Semáforo de Plazos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Control centralizado de documentación con alerta roja intermitente 1 día antes del vencimiento.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openDeadlineModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Nuevo Plazo</span>
+            </button>
+            <button onclick="switchTab('escaner')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+              <span>Escanear con IA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards Plazos -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Plazos</p>
+            <p id="kpi-plazos-total" class="text-2xl font-bold mt-1 text-slate-900 dark:text-white">0</p>
+          </div>
+          <div class="bg-red-50/70 dark:bg-red-950/30 p-4 rounded-2xl border-2 border-red-500 pulse-red-row shadow-sm">
+            <p class="text-[11px] font-bold text-red-700 dark:text-red-300 uppercase flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-600 pulse-red-badge shrink-0"></span>
+              Críticos (Vencidos / Hoy / Mañana)
+            </p>
+            <p id="kpi-plazos-criticos" class="text-2xl font-bold mt-1 text-red-700 dark:text-red-300">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase">2 a 7 Días</p>
+            <p id="kpi-plazos-amarillo" class="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">&gt; 7 Días / Listos</p>
+            <p id="kpi-plazos-verde" class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">0</p>
+          </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-plazos-search" type="text" placeholder="Buscar asunto, remitente o resumen..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+
+          <select id="filter-plazos-semaforo" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="all">Todos los semáforos</option>
+            <option value="critico">🔴 Críticos (Vencidos / Hoy / Mañana)</option>
+            <option value="amarillo">🟡 Amarillo (2 a 7 días)</option>
+            <option value="verde">🟢 Verde (&gt; 7 días / Listo)</option>
+          </select>
+
+          <input id="filter-plazos-unidad" type="text" placeholder="Filtrar por Responsable / Unidad..."
+            class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+
+          <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm cursor-pointer select-none">
+            <input id="filter-plazos-completed" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-700" />
+            <span>Mostrar completados</span>
+          </label>
+        </div>
+
+        <!-- Table / Cards -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[920px]">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3.5 px-4">Asunto</th>
+                  <th class="py-3.5 px-4">Fecha límite</th>
+                  <th class="py-3.5 px-4">Quién remite</th>
+                  <th class="py-3.5 px-4">Responsable / Unidad</th>
+                  <th class="py-3.5 px-4">Resumen breve</th>
+                  <th class="py-3.5 px-4 text-center">Semáforo</th>
+                  <th class="py-3.5 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="plazos-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+          <div id="plazos-empty" class="hidden py-12 px-4 text-center text-slate-500 dark:text-slate-400">
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600"></i>
+            <p class="text-sm font-medium">No hay plazos que coincidan con el filtro.</p>
+            <p class="text-xs mt-1">Usa "Nuevo Plazo" o "Escáner IA" para agregar documentación.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ESCÁNER IA ==================== -->
+      <section id="tab-escaner" class="tab-panel hidden space-y-5 fade-in">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+            <span>Escáner IA de Documentación</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Sube una imagen/foto de un oficio, orden o mensaje, o pega el texto directo. La IA extraerá automáticamente los datos para tu calendario.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Input Panel -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">1</span>
+              Entrada del Documento
+            </h3>
+
+            <!-- Image Upload Dropzone -->
+            <div id="dropzone" class="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center hover:border-emerald-500 dark:hover:border-emerald-500 transition cursor-pointer bg-slate-50/70 dark:bg-slate-800/40">
+              <input id="ai-image-input" type="file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <div id="ai-upload-placeholder" class="space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto text-emerald-600">
+                  <i data-lucide="image-plus" class="w-6 h-6"></i>
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Haz clic o arrastra una foto/captura</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">PNG, JPG o WEBP (Oficios, correos, mensajes)</p>
+              </div>
+              <div id="ai-image-preview-wrap" class="hidden space-y-2">
+                <img id="ai-image-preview" src="" alt="Vista previa del documento" class="max-h-48 mx-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm object-contain" />
+                <button type="button" id="ai-clear-image" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 transition relative z-10">
+                  <i data-lucide="x" class="w-3 h-3"></i> Quitar imagen
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+              <span class="text-[11px] font-semibold uppercase text-slate-400">y / o pega texto</span>
+              <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+            </div>
+
+            <div>
+              <label for="ai-text-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Texto de WhatsApp, correo u oficio</label>
+              <textarea id="ai-text-input" rows="5" placeholder="Ej: 'Mi Mayor, remito Orden del Día N° 45 de la División Logística. Se requiere remitir informe de munición y combustible a más tardar el 20 de diciembre de 2026. Responsable: Sección Operaciones.'"
+                class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 resize-none"></textarea>
+            </div>
+
+            <button id="ai-analyze-btn" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span id="ai-analyze-text">Analizar Documento con IA</span>
+            </button>
+          </div>
+
+          <!-- Extracted Editable Preview Panel -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs font-bold">2</span>
+              Vista Previa Editable antes de Guardar
+            </h3>
+
+            <form id="ai-result-form" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Asunto *</label>
+                <input id="ai-res-asunto" type="text" required placeholder="Se completará automáticamente..."
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha límite / vencimiento *</label>
+                  <input id="ai-res-fecha" type="date" required
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Quién remite</label>
+                  <input id="ai-res-remite" type="text" placeholder="Ej: División Logística"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Responsable / Unidad</label>
+                <input id="ai-res-responsable" type="text" placeholder="Ej: Sección Operaciones / Cdo. Logístico"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Resumen breve</label>
+                <textarea id="ai-res-resumen" rows="3" placeholder="Síntesis ejecutiva del requerimiento..."
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 resize-none"></textarea>
+              </div>
+
+              <div class="pt-2 flex flex-col sm:flex-row gap-2">
+                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Guardar en Plazos</span>
+                </button>
+                <button type="button" id="ai-save-and-cal-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                  <span>Guardar y Enviar a Calendar</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ESTADO OPERACIONAL DE VEHÍCULOS ==================== -->
+      <section id="tab-vehiculos" class="tab-panel hidden space-y-5 fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Estado Operacional de Vehículos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Control en tiempo real de disponibilidad, clasificación y pertenencia a Fuerza de Tarea (TF).</p>
+          </div>
+          <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Agregar Vehículo</span>
+          </button>
+        </div>
+
+        <!-- KPI Summary Cards Flota Total -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Flota</p>
+            <p id="kpi-veh-total" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-emerald-600 uppercase">% Operativo</p>
+            <p id="kpi-veh-pct" class="text-2xl font-bold mt-1 text-emerald-600">0%</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Disponibles</p>
+            <p id="kpi-veh-disp" class="text-2xl font-bold mt-1 text-emerald-600">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-amber-600 uppercase">Con Limitaciones</p>
+            <p id="kpi-veh-lim" class="text-2xl font-bold mt-1 text-amber-600">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-semibold text-red-600 uppercase">No Disponibles</p>
+            <p id="kpi-veh-nodisp" class="text-2xl font-bold mt-1 text-red-600">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-blue-200 dark:border-blue-900/60 shadow-sm">
+            <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase">Total en TF</p>
+            <p id="kpi-veh-tf" class="text-2xl font-bold mt-1 text-blue-600 dark:text-blue-400">0</p>
+          </div>
+        </div>
+
+        <!-- Filters Vehículos -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-veh-search" type="text" placeholder="Buscar por PPU/MMU o modelo..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <select id="filter-veh-estado" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="all">Todos los estados</option>
+            <option value="Disponible">🟢 Disponible</option>
+            <option value="Disponible con limitaciones">🟡 Disponible con limitaciones</option>
+            <option value="No disponible">🔴 No disponible</option>
+          </select>
+          <select id="filter-veh-tipo" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="all">Todas las clasificaciones</option>
+            <option value="Administrativo">Administrativo</option>
+            <option value="Combate">Combate</option>
+            <option value="Campaña">Campaña</option>
+          </select>
+          <select id="filter-veh-tf" class="px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 text-xs sm:text-sm font-medium text-blue-900 dark:text-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="all">Todos</option>
+            <option value="only-tf">Fuerza de Tarea</option>
+            <option value="no-tf">Unidad Regimentaria</option>
+          </select>
+        </div>
+
+        <!-- Table Vehículos -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3.5 px-4">Vehículo (Modelo/Tipo)</th>
+                  <th class="py-3.5 px-4">PPU / MMU</th>
+                  <th class="py-3.5 px-4">Estado Operacional</th>
+                  <th class="py-3.5 px-4">Clasificación</th>
+                  <th class="py-3.5 px-4 text-center">Fuerza de Tarea</th>
+                  <th class="py-3.5 px-4">Observaciones</th>
+                  <th class="py-3.5 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="vehiculos-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+          <div id="vehiculos-empty" class="hidden py-12 px-4 text-center text-slate-500 dark:text-slate-400">
+            <i data-lucide="truck" class="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600"></i>
+            <p class="text-sm font-medium">No hay vehículos registrados con ese filtro.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CONFIGURACIÓN / EQUIPO ==================== -->
+      <section id="tab-config" class="tab-panel hidden space-y-6 fade-in">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Configuración, Sincronización y Equipo</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Administra los usuarios que ingresan a la plataforma y conecta el Webhook de Google Apps Script para enviar invitaciones reales de Google Calendar.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Gestión de Equipo -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+                Usuarios y Equipo de Oficina
+              </h3>
+              <button onclick="openUserModal()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Nuevo Usuario
+              </button>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 uppercase text-[10px] font-bold text-slate-500">
+                    <th class="py-2.5 px-3">Nombre</th>
+                    <th class="py-2.5 px-3">Usuario</th>
+                    <th class="py-2.5 px-3">Correo</th>
+                    <th class="py-2.5 px-3">Rol</th>
+                    <th class="py-2.5 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Google Apps Script Webhook -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="calendar-sync" class="w-4 h-4 text-blue-600"></i>
+              Conexión con Google Calendar (Apps Script)
+            </h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+              Puedes enviar invitaciones abriendo Google Calendar directamente en el navegador, o pegar aquí la URL de tu Web App de <strong>Google Apps Script</strong> para crear eventos y enviar correos automáticamente en segundo plano.
+            </p>
+
+            <div class="space-y-2">
+              <label for="gas-webhook-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">URL del Webhook (Google Apps Script)</label>
+              <div class="flex gap-2">
+                <input id="gas-webhook-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                <button id="save-gas-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-800 text-white text-xs font-semibold transition">
+                  Guardar
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Código listo para copiar en Apps Script</span>
+                <button id="copy-gas-code" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-medium transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copiar código
+                </button>
+              </div>
+              <pre id="gas-code-snippet" class="p-3 rounded-xl bg-slate-950 text-emerald-300 text-[11px] overflow-x-auto leading-relaxed font-mono">function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var cal = CalendarApp.getDefaultCalendar();
+    var start = new Date(data.fecha + "T09:00:00");
+    var end = new Date(data.fecha + "T10:00:00");
+    var event = cal.createEvent(
+      "[PLAZO] " + data.asunto,
+      start,
+      end,
+      {
+        description: "Remite: " + (data.remite || "-") +
+          "\nResponsable: " + (data.responsable || "-") +
+          "\nResumen: " + (data.resumen || "-"),
+        guests: (data.guests || []).join(","),
+        sendInvites: true
+      }
+    );
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, id: event.getId() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO / EDITAR PLAZO ==================== -->
+  <div id="deadline-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="deadline-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Nuevo Plazo</h3>
+        <button onclick="closeModal('deadline-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="deadline-form" class="p-5 space-y-3">
+        <input id="dl-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">Asunto *</label>
+          <input id="dl-asunto" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Fecha límite *</label>
+            <input id="dl-fecha" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Quién remite</label>
+            <input id="dl-remite" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Responsable / Unidad</label>
+          <input id="dl-responsable" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Resumen breve</label>
+          <textarea id="dl-resumen" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 resize-none"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+          <input id="dl-completado" type="checkbox" class="w-4 h-4 rounded accent-emerald-700" />
+          <span>Marcar como completado (semáforo verde)</span>
+        </label>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('deadline-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Guardar Plazo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ENVIAR A GOOGLE CALENDAR ==================== -->
+  <div id="calendar-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-4 h-4 text-blue-600"></i>
+          Enviar Recordatorio a Google Calendar
+        </h3>
+        <button onclick="closeModal('calendar-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+          <p class="font-bold text-slate-900 dark:text-white" id="cal-preview-asunto">-</p>
+          <p class="text-slate-600 dark:text-slate-400">Fecha límite: <strong id="cal-preview-fecha">-</strong></p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Selecciona integrantes del equipo:</label>
+            <button type="button" onclick="toggleAllCalGuests()" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Seleccionar todos</button>
+          </div>
+          <div id="cal-guests-list" class="max-h-40 overflow-y-auto space-y-1.5 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Correos adicionales (separados por coma)</label>
+          <input id="cal-extra-emails" type="text" placeholder="ej: oficial1@ejercito.cl, jefe@ejercito.cl"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+
+        <div class="flex flex-col gap-2 pt-2">
+          <button id="cal-send-webhook-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Enviar vía Webhook (Apps Script)</span>
+          </button>
+          <button id="cal-open-url-btn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Abrir Invitación en Google Calendar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO / EDITAR VEHÍCULO ==================== -->
+  <div id="vehicle-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="vehicle-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Agregar Vehículo</h3>
+        <button onclick="closeModal('vehicle-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="vehicle-form" class="p-5 space-y-3">
+        <input id="veh-id" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Vehículo (Modelo / Tipo) *</label>
+            <input id="veh-modelo" type="text" required placeholder="Ej: Mowag Piraña, Camión Unimog"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">PPU / MMU *</label>
+            <input id="veh-ppu" type="text" required placeholder="Ej: EJ-1234 / AB-CD-56"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Estado Operacional *</label>
+            <select id="veh-estado" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="Disponible">Disponible (Verde)</option>
+              <option value="Disponible con limitaciones">Disponible con limitaciones (Amarillo)</option>
+              <option value="No disponible">No disponible (Rojo)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Clasificación / Tipo *</label>
+            <select id="veh-tipo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="Administrativo">Administrativo</option>
+              <option value="Combate">Combate</option>
+              <option value="Campaña">Campaña</option>
+            </select>
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 p-3 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/30 text-xs font-semibold text-blue-800 dark:text-blue-300 cursor-pointer">
+          <input id="veh-tf" type="checkbox" class="w-4 h-4 rounded accent-blue-600" />
+          <span>Pertenece a la Fuerza de Tarea (TF)</span>
+        </label>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Observaciones</label>
+          <textarea id="veh-obs" rows="2" placeholder="Detalle de fallas, mantención programada, ubicación..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 resize-none"></textarea>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('vehicle-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Guardar Vehículo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO / EDITAR USUARIO ==================== -->
+  <div id="user-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="user-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Nuevo Usuario</h3>
+        <button onclick="closeModal('user-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="user-form" class="p-5 space-y-3">
+        <input id="usr-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nombre completo *</label>
+          <input id="usr-nombre" type="text" required placeholder="Ej: Cap. Juan Pérez"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Usuario *</label>
+            <input id="usr-username" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Contraseña *</label>
+            <input id="usr-password" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Correo electrónico *</label>
+          <input id="usr-email" type="email" required placeholder="usuario@ejercito.cl"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Rol</label>
+          <select id="usr-rol" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="Equipo">Equipo</option>
+            <option value="Admin">Admin</option>
+          </select>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('user-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Guardar Usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMACIÓN DE ELIMINACIÓN ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Confirmar eliminación</h3>
+          <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-400 mt-1">¿Estás seguro de que deseas eliminar este registro?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirm-modal')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT (FIREBASE + GEMINI + UI) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -------------------- Global Environment --------------------
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'regimiento-log3-app';
+    let db = null;
+    let auth = null;
+    let currentUserAuth = null;
+    let useFirebase = false;
+
+    // App State
+    let currentSessionUser = null;
+    let plazosList = [];
+    let vehiculosList = [];
+    let usersList = [];
+    let gasWebhookUrl = '';
+    let activeCalendarDeadline = null;
+    let pendingConfirmAction = null;
+    let uploadedImageBase64 = null;
+    let uploadedImageMime = null;
+
+    // Default seed data (fallback if offline or first run)
+    const todayStr = (offsetDays = 0) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    };
+
+    const defaultUsers = [
+      { id: 'seed-admin', nombre: 'Administrador General', username: 'admin', password: 'admin123', email: 'admin@regimiento3.cl', rol: 'Admin' },
+      { id: 'seed-op', nombre: 'Sección Operaciones', username: 'operaciones', password: 'op123', email: 'operaciones@regimiento3.cl', rol: 'Equipo' },
+      { id: 'seed-log', nombre: 'Sección Logística', username: 'logistica', password: 'log123', email: 'logistica@regimiento3.cl', rol: 'Equipo' }
+    ];
+
+    const defaultPlazos = [
+      { id: 'seed-p1', asunto: 'Informe de Disponibilidad de Combustible y Lubricantes', fecha: todayStr(1), remite: 'División Logística', responsable: 'Sección Abastecimiento', resumen: 'Consolidar consumos del mes y proyectar requerimientos para la próxima quincena.', completado: false },
+      { id: 'seed-p2', asunto: 'Revista de Cargo de Vehículos Campaña', fecha: todayStr(4), remite: 'Comandancia en Jefe', responsable: 'Taller Automotriz', resumen: 'Preparar carpetas de mantención y estado operacional PPU/MMU.', completado: false },
+      { id: 'seed-p3', asunto: 'Actualización Nómina Fuerza de Tarea', fecha: todayStr(12), remite: 'Estado Mayor', responsable: 'Sección Personal', resumen: 'Validar personal y medios asignados a la Fuerza de Tarea vigente.', completado: false }
+    ];
+
+    const defaultVehiculos = [
+      { id: 'seed-v1', modelo: 'Mowag Piraña 6x6', ppu: 'EJ-4501', estado: 'Disponible', tipo: 'Combate', tf: true, obs: 'Operativo al 100%, mantención al día.' },
+      { id: 'seed-v2', modelo: 'Camión Unimog U4000', ppu: 'EJ-7820', estado: 'Disponible con limitaciones', tipo: 'Campaña', tf: true, obs: 'Falla menor en luz trasera derecha, en revisión.' },
+      { id: 'seed-v3', modelo: 'Camioneta Toyota Hilux', ppu: 'KP-RT-42', estado: 'Disponible', tipo: 'Administrativo', tf: false, obs: 'Asignada a Jefatura Administrativa.' },
+      { id: 'seed-v4', modelo: 'Camión Mercedes Atego', ppu: 'EJ-6190', estado: 'No disponible', tipo: 'Campaña', tf: false, obs: 'En taller por cambio de embrague.' }
+    ];
+
+    // -------------------- Initialize Firebase --------------------
+    async function initFirebase() {
+      const badge = document.getElementById('sync-badge-login');
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          throw new Error('Firebase config not present');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUserAuth = auth.currentUser;
+        if (!currentUserAuth) throw new Error('No auth user');
+
+        useFirebase = true;
+        if (badge) {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línea (Tiempo real)`;
+        }
+        setupRealtimeListeners();
+      } catch (err) {
+        useFirebase = false;
+        usersList = [...defaultUsers];
+        plazosList = [...defaultPlazos];
+        vehiculosList = [...defaultVehiculos];
+        if (badge) {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Modo Local`;
+        }
+        const rtStatus = document.getElementById('realtime-status');
+        if (rtStatus) {
+          rtStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span><span>Sesión Local</span>`;
+        }
+      }
+    }
+
+    function colRef(name) {
+      return collection(db, 'artifacts', appId, 'public', 'data', name);
+    }
+
+    function setupRealtimeListeners() {
+      if (!useFirebase || !currentUserAuth) return;
+
+      // Users listener
+      onSnapshot(colRef('usuarios'), (snap) => {
+        if (snap.empty) {
+          usersList = [...defaultUsers];
+          // Seed default admin into Firestore
+          defaultUsers.forEach(async (u) => {
+            try {
+              const { id, ...data } = u;
+              await setDoc(doc(colRef('usuarios'), id), data);
+            } catch (e) {}
+          });
+        } else {
+          usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+        renderUsersTable();
+      }, (err) => console.error('Error usuarios:', err));
+
+      // Plazos listener
+      onSnapshot(colRef('plazos'), (snap) => {
+        if (snap.empty) {
+          plazosList = [...defaultPlazos];
+        } else {
+          plazosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+        renderPlazos();
+      }, (err) => console.error('Error plazos:', err));
+
+      // Vehiculos listener
+      onSnapshot(colRef('vehiculos'), (snap) => {
+        if (snap.empty) {
+          vehiculosList = [...defaultVehiculos];
+        } else {
+          vehiculosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+        renderVehiculos();
+      }, (err) => console.error('Error vehiculos:', err));
+
+      // Config listener (GAS webhook)
+      onSnapshot(doc(colRef('config'), 'general'), (snap) => {
+        if (snap.exists()) {
+          gasWebhookUrl = snap.data().gasWebhookUrl || '';
+          const inp = document.getElementById('gas-webhook-input');
+          if (inp) inp.value = gasWebhookUrl;
+        }
+      }, () => {});
+    }
+
+    // -------------------- Toast Notifications --------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        error: 'bg-red-600 text-white border-red-500',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'check-circle',
+        error: 'alert-circle',
+        info: 'info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    // -------------------- Modal Helpers --------------------
+    window.closeModal = (id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    };
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function openConfirm(message, onConfirm) {
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmAction = onConfirm;
+      openModal('confirm-modal');
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', async () => {
+      closeModal('confirm-modal');
+      if (pendingConfirmAction) {
+        const fn = pendingConfirmAction;
+        pendingConfirmAction = null;
+        await fn();
+      }
+    });
+
+    // -------------------- Theme Toggle --------------------
+    const htmlEl = document.documentElement;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = htmlEl.classList.toggle('dark');
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
+    });
+
+    // -------------------- Navigation Tabs --------------------
+    window.switchTab = (tabName) => {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-emerald-700', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+        btn.classList.toggle('hover:bg-slate-100', !active);
+        btn.classList.toggle('dark:hover:bg-slate-800', !active);
+      });
+    };
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // -------------------- Login Logic --------------------
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value.trim();
+      const errBox = document.getElementById('login-error');
+
+      const pool = usersList.length ? usersList : defaultUsers;
+      const found = pool.find(item => item.username === u && item.password === p);
+
+      if (!found) {
+        errBox.classList.remove('hidden');
+        document.getElementById('login-error-text').textContent = 'Usuario o contraseña incorrectos.';
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      currentSessionUser = found;
+      document.getElementById('header-user-name').textContent = found.nombre || found.username;
+      document.getElementById('header-user-role').textContent = found.rol || 'Equipo';
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      renderPlazos();
+      renderVehiculos();
+      renderUsersTable();
+      showToast(`Bienvenido, ${found.nombre || found.username}`);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentSessionUser = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    });
+
+    // -------------------- Semáforo Logic --------------------
+    function getDaysRemaining(fechaStr) {
+      if (!fechaStr) return 999;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = fechaStr.split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getSemaforoInfo(p) {
+      if (p.completado) {
+        return { key: 'verde', label: 'Completado', badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800', dot: 'bg-emerald-500', rowClass: '' };
+      }
+      const days = getDaysRemaining(p.fecha);
+      if (days <= 1) {
+        let label = 'Vence mañana (1 día)';
+        if (days === 0) label = 'Vence hoy';
+        else if (days < 0) label = `Vencido (${Math.abs(days)}d)`;
+        return { key: 'critico', label, badgeClass: 'bg-red-600 text-white pulse-red-badge font-bold', dot: 'bg-white', rowClass: 'pulse-red-row bg-red-50/40 dark:bg-red-950/20' };
+      }
+      if (days <= 7) {
+        return { key: 'amarillo', label: `En ${days} días`, badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-semibold', dot: 'bg-amber-500', rowClass: '' };
+      }
+      return { key: 'verde', label: `En ${days} días`, badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800', dot: 'bg-emerald-500', rowClass: '' };
+    }
+
+    function renderPlazos() {
+      const search = (document.getElementById('filter-plazos-search').value || '').toLowerCase();
+      const semFilter = document.getElementById('filter-plazos-semaforo').value;
+      const unidadFilter = (document.getElementById('filter-plazos-unidad').value || '').toLowerCase();
+      const showCompleted = document.getElementById('filter-plazos-completed').checked;
+
+      // KPIs
+      let cCriticos = 0, cAmarillo = 0, cVerde = 0;
+      plazosList.forEach(p => {
+        const info = getSemaforoInfo(p);
+        if (info.key === 'critico') cCriticos++;
+        else if (info.key === 'amarillo') cAmarillo++;
+        else cVerde++;
+      });
+
+      document.getElementById('kpi-plazos-total').textContent = plazosList.length;
+      document.getElementById('kpi-plazos-criticos').textContent = cCriticos;
+      document.getElementById('kpi-plazos-amarillo').textContent = cAmarillo;
+      document.getElementById('kpi-plazos-verde').textContent = cVerde;
+
+      const navBadge = document.getElementById('nav-badge-alert');
+      if (cCriticos > 0) {
+        navBadge.textContent = cCriticos;
+        navBadge.classList.remove('hidden');
+      } else {
+        navBadge.classList.add('hidden');
+      }
+
+      const filtered = plazosList
+        .map(p => ({ ...p, _sem: getSemaforoInfo(p) }))
+        .filter(p => {
+          if (!showCompleted && p.completado) return false;
+          if (semFilter !== 'all' && p._sem.key !== semFilter) return false;
+          if (unidadFilter && !(p.responsable || '').toLowerCase().includes(unidadFilter)) return false;
+          if (search) {
+            const hay = `${p.asunto} ${p.remite} ${p.responsable} ${p.resumen}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+
+      const tbody = document.getElementById('plazos-tbody');
+      const empty = document.getElementById('plazos-empty');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${p._sem.rowClass}">
+          <td class="py-3.5 px-4 font-semibold text-slate-900 dark:text-white max-w-[220px]">
+            <div class="${p.completado ? 'line-through text-slate-400' : ''}">${escapeHtml(p.asunto)}</div>
+          </td>
+          <td class="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(p.fecha || '-')}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">${escapeHtml(p.remite || '-')}</td>
+          <td class="py-3.5 px-4 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(p.responsable || '-')}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400 max-w-[240px]">${escapeHtml(p.resumen || '-')}</td>
+          <td class="py-3.5 px-4 text-center whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] ${p._sem.badgeClass}">
+              <span class="w-1.5 h-1.5 rounded-full ${p._sem.dot}"></span>
+              ${p._sem.label}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openCalendarModal('${p.id}')" title="Enviar a Google Calendar" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              </button>
+              <button onclick="toggleDeadlineDone('${p.id}')" title="${p.completado ? 'Reabrir' : 'Marcar completado'}" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">
+                <i data-lucide="${p.completado ? 'rotate-ccw' : 'check-circle-2'}" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openDeadlineModal('${p.id}')" title="Editar" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="confirmDeleteDeadline('${p.id}')" title="Eliminar" class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    ['filter-plazos-search', 'filter-plazos-semaforo', 'filter-plazos-unidad', 'filter-plazos-completed'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderPlazos);
+      document.getElementById(id).addEventListener('change', renderPlazos);
+    });
+
+    // CRUD Deadlines
+    window.openDeadlineModal = (id = null) => {
+      document.getElementById('dl-id').value = id || '';
+      if (id) {
+        const p = plazosList.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('deadline-modal-title').textContent = 'Editar Plazo';
+        document.getElementById('dl-asunto').value = p.asunto || '';
+        document.getElementById('dl-fecha').value = p.fecha || '';
+        document.getElementById('dl-remite').value = p.remite || '';
+        document.getElementById('dl-responsable').value = p.responsable || '';
+        document.getElementById('dl-resumen').value = p.resumen || '';
+        document.getElementById('dl-completado').checked = !!p.completado;
+      } else {
+        document.getElementById('deadline-modal-title').textContent = 'Nuevo Plazo';
+        document.getElementById('deadline-form').reset();
+        document.getElementById('dl-fecha').value = todayStr(2);
+      }
+      openModal('deadline-modal');
+    };
+
+    document.getElementById('deadline-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('dl-id').value;
+      const payload = {
+        asunto: document.getElementById('dl-asunto').value.trim(),
+        fecha: document.getElementById('dl-fecha').value,
+        remite: document.getElementById('dl-remite').value.trim(),
+        responsable: document.getElementById('dl-responsable').value.trim(),
+        resumen: document.getElementById('dl-resumen').value.trim(),
+        completado: document.getElementById('dl-completado').checked,
+        updatedAt: new Date().toISOString()
+      };
+      await saveDeadlineRecord(payload, id || null);
+      closeModal('deadline-modal');
+    });
+
+    async function saveDeadlineRecord(payload, id = null) {
+      try {
+        if (useFirebase && currentUserAuth) {
+          if (id) {
+            await updateDoc(doc(colRef('plazos'), id), payload);
+            showToast('Plazo actualizado en tiempo real.');
+            return id;
+          } else {
+            const ref = await addDoc(colRef('plazos'), payload);
+            showToast('Plazo guardado en tiempo real.');
+            return ref.id;
+          }
+        } else {
+          if (id) {
+            const idx = plazosList.findIndex(x => x.id === id);
+            if (idx > -1) plazosList[idx] = { ...plazosList[idx], ...payload };
+            showToast('Plazo actualizado.');
+          } else {
+            const newId = 'local-' + Date.now();
+            plazosList.unshift({ id: newId, ...payload });
+            showToast('Plazo guardado.');
+            renderPlazos();
+            return newId;
+          }
+          renderPlazos();
+          return id;
+        }
+      } catch (err) {
+        showToast('Error al guardar plazo.', 'error');
+        return null;
+      }
+    }
+
+    window.toggleDeadlineDone = async (id) => {
+      const p = plazosList.find(x => x.id === id);
+      if (!p) return;
+      await saveDeadlineRecord({ ...p, completado: !p.completado }, id);
+    };
+
+    window.confirmDeleteDeadline = (id) => {
+      openConfirm('¿Eliminar este plazo definitivamente del calendario?', async () => {
+        if (useFirebase && currentUserAuth) {
+          await deleteDoc(doc(colRef('plazos'), id));
+        } else {
+          plazosList = plazosList.filter(x => x.id !== id);
+          renderPlazos();
+        }
+        showToast('Plazo eliminado.');
+      });
+    };
+
+    // -------------------- Google Calendar Modal --------------------
+    window.openCalendarModal = (id) => {
+      const p = plazosList.find(x => x.id === id);
+      if (!p) return;
+      activeCalendarDeadline = p;
+      document.getElementById('cal-preview-asunto').textContent = p.asunto;
+      document.getElementById('cal-preview-fecha').textContent = p.fecha;
+      document.getElementById('cal-extra-emails').value = '';
+
+      const list = document.getElementById('cal-guests-list');
+      list.innerHTML = usersList.map(u => `
+        <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 cursor-pointer text-xs">
+          <input type="checkbox" class="cal-guest-cb w-4 h-4 rounded accent-blue-600" value="${escapeHtml(u.email)}" checked />
+          <div class="leading-tight">
+            <p class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(u.nombre)}</p>
+            <p class="text-[10px] text-slate-500">${escapeHtml(u.email)}</p>
+          </div>
+        </label>
+      `).join('');
+
+      openModal('calendar-modal');
+    };
+
+    window.toggleAllCalGuests = () => {
+      const cbs = Array.from(document.querySelectorAll('.cal-guest-cb'));
+      const allChecked = cbs.every(c => c.checked);
+      cbs.forEach(c => c.checked = !allChecked);
+    };
+
+    function getSelectedCalGuests() {
+      const checked = Array.from(document.querySelectorAll('.cal-guest-cb:checked')).map(c => c.value.trim());
+      const extra = document.getElementById('cal-extra-emails').value
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      return Array.from(new Set([...checked, ...extra]));
+    }
+
+    document.getElementById('cal-open-url-btn').addEventListener('click', () => {
+      if (!activeCalendarDeadline) return;
+      const p = activeCalendarDeadline;
+      const guests = getSelectedCalGuests();
+      const dateCompact = (p.fecha || '').replace(/-/g, '');
+      const title = encodeURIComponent(`[PLAZO] ${p.asunto}`);
+      const details = encodeURIComponent(`Remite: ${p.remite || '-'}\nResponsable: ${p.responsable || '-'}\nResumen: ${p.resumen || '-'}`);
+      const add = encodeURIComponent(guests.join(','));
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateCompact}/${dateCompact}&details=${details}&add=${add}`;
+      window.open(url, '_blank', 'noopener');
+      showToast('Invitación preparada en Google Calendar.', 'info');
+      closeModal('calendar-modal');
+    });
+
+    document.getElementById('cal-send-webhook-btn').addEventListener('click', async () => {
+      if (!activeCalendarDeadline) return;
+      if (!gasWebhookUrl) {
+        showToast('Configura primero la URL de Apps Script en Configuración.', 'error');
+        return;
+      }
+      const guests = getSelectedCalGuests();
+      const btn = document.getElementById('cal-send-webhook-btn');
+      btn.disabled = true;
+      try {
+        await fetch(gasWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...activeCalendarDeadline, guests })
+        });
+        showToast(`Invitación enviada a ${guests.length} destinatario(s) vía Apps Script.`);
+        closeModal('calendar-modal');
+      } catch (err) {
+        showToast('No se pudo conectar con el Webhook de Apps Script.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // -------------------- AI Document Scanner (Gemini API) --------------------
+    const imageInput = document.getElementById('ai-image-input');
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedImageMime = file.type || 'image/png';
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = reader.result;
+        document.getElementById('ai-image-preview').src = res;
+        document.getElementById('ai-upload-placeholder').classList.add('hidden');
+        document.getElementById('ai-image-preview-wrap').classList.remove('hidden');
+        uploadedImageBase64 = res.split(',')[1];
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('ai-clear-image').addEventListener('click', (e) => {
+      e.stopPropagation();
+      uploadedImageBase64 = null;
+      uploadedImageMime = null;
+      imageInput.value = '';
+      document.getElementById('ai-upload-placeholder').classList.remove('hidden');
+      document.getElementById('ai-image-preview-wrap').classList.add('hidden');
+    });
+
+    document.getElementById('ai-analyze-btn').addEventListener('click', async () => {
+      const rawText = document.getElementById('ai-text-input').value.trim();
+      if (!rawText && !uploadedImageBase64) {
+        showToast('Sube una imagen o pega el texto del documento primero.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('ai-analyze-btn');
+      const txt = document.getElementById('ai-analyze-text');
+      btn.disabled = true;
+      txt.textContent = 'Analizando con Gemini IA...';
+
+      try {
+        const parts = [{
+          text: `Eres un asistente administrativo militar del Regimiento Logístico N° 3 "Victoria". Analiza el siguiente documento o imagen y extrae únicamente un JSON válido con las claves:
+- asunto (string breve y formal)
+- fecha (string YYYY-MM-DD; si no aparece exacta, estima la más probable o deja "${todayStr(3)}")
+- remite (string, quién envía el documento)
+- responsable (string, unidad o sección encargada)
+- resumen (string ejecutivo de 1 a 2 líneas)
+
+Texto adicional del usuario: ${rawText || '(solo imagen)'}`
+        }];
+
+        if (uploadedImageBase64) {
+          parts.push({
+            inlineData: {
+              mimeType: uploadedImageMime,
+              data: uploadedImageBase64
+            }
+          });
+        }
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+
+        const result = await response.json();
+        const jsonStr = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonStr) throw new Error('Sin respuesta de la IA');
+        const parsed = JSON.parse(jsonStr);
+
+        document.getElementById('ai-res-asunto').value = parsed.asunto || '';
+        document.getElementById('ai-res-fecha').value = parsed.fecha || todayStr(3);
+        document.getElementById('ai-res-remite').value = parsed.remite || '';
+        document.getElementById('ai-res-responsable').value = parsed.responsable || '';
+        document.getElementById('ai-res-resumen').value = parsed.resumen || '';
+        showToast('Documento analizado correctamente.');
+      } catch (err) {
+        showToast('No se pudo analizar con la API. Puedes editar los campos manualmente.', 'error');
+      } finally {
+        btn.disabled = false;
+        txt.textContent = 'Analizar Documento con IA';
+      }
+    });
+
+    async function handleAiSave(openCalAfter = false) {
+      const asunto = document.getElementById('ai-res-asunto').value.trim();
+      const fecha = document.getElementById('ai-res-fecha').value;
+      if (!asunto || !fecha) {
+        showToast('Asunto y fecha límite son obligatorios.', 'error');
+        return;
+      }
+      const payload = {
+        asunto,
+        fecha,
+        remite: document.getElementById('ai-res-remite').value.trim(),
+        responsable: document.getElementById('ai-res-responsable').value.trim(),
+        resumen: document.getElementById('ai-res-resumen').value.trim(),
+        completado: false,
+        updatedAt: new Date().toISOString()
+      };
+      const newId = await saveDeadlineRecord(payload, null);
+      document.getElementById('ai-result-form').reset();
+      switchTab('plazos');
+      if (openCalAfter && newId) {
+        setTimeout(() => openCalendarModal(newId), 200);
+      }
+    }
+
+    document.getElementById('ai-result-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleAiSave(false);
+    });
+    document.getElementById('ai-save-and-cal-btn').addEventListener('click', () => handleAiSave(true));
+
+    // -------------------- Vehículos & Fuerza de Tarea --------------------
+    function vehBadge(estado) {
+      if (estado === 'Disponible') return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Disponible</span>`;
+      if (estado === 'Disponible con limitaciones') return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Con limitaciones</span>`;
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 border border-red-300 dark:border-red-800"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>No disponible</span>`;
+    }
+
+    function renderVehiculos() {
+      // KPIs Flota General
+      const total = vehiculosList.length;
+      const disp = vehiculosList.filter(v => v.estado === 'Disponible').length;
+      const lim = vehiculosList.filter(v => v.estado === 'Disponible con limitaciones').length;
+      const nodisp = vehiculosList.filter(v => v.estado === 'No disponible').length;
+      const tfList = vehiculosList.filter(v => v.tf);
+      const pct = total ? Math.round(((disp + lim) / total) * 100) : 0;
+
+      document.getElementById('kpi-veh-total').textContent = total;
+      document.getElementById('kpi-veh-pct').textContent = `${pct}%`;
+      document.getElementById('kpi-veh-disp').textContent = disp;
+      document.getElementById('kpi-veh-lim').textContent = lim;
+      document.getElementById('kpi-veh-nodisp').textContent = nodisp;
+      document.getElementById('kpi-veh-tf').textContent = tfList.length;
+
+      // Filter Flota General (incluye filtro TF)
+      const q = (document.getElementById('filter-veh-search').value || '').toLowerCase();
+      const est = document.getElementById('filter-veh-estado').value;
+      const tip = document.getElementById('filter-veh-tipo').value;
+      const tfFilter = document.getElementById('filter-veh-tf').value;
+
+      const filtered = vehiculosList.filter(v => {
+        if (est !== 'all' && v.estado !== est) return false;
+        if (tip !== 'all' && v.tipo !== tip) return false;
+        if (tfFilter === 'only-tf' && !v.tf) return false;
+        if (tfFilter === 'no-tf' && v.tf) return false;
+        if (q && !`${v.modelo} ${v.ppu} ${v.obs}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('vehiculos-tbody');
+      const empty = document.getElementById('vehiculos-empty');
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = filtered.map(v => `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3.5 px-4 font-semibold text-slate-900 dark:text-white">${escapeHtml(v.modelo)}</td>
+            <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">${escapeHtml(v.ppu)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${vehBadge(v.estado)}</td>
+            <td class="py-3.5 px-4 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(v.tipo)}</td>
+            <td class="py-3.5 px-4 text-center">
+              ${v.tf ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">TF</span>' : '<span class="text-xs text-slate-400">—</span>'}
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400 max-w-[220px]">${escapeHtml(v.obs || '-')}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <button onclick="openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="confirmDeleteVehicle('${v.id}')" class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </td>
+          </tr>
+        `).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    ['filter-veh-search', 'filter-veh-estado', 'filter-veh-tipo', 'filter-veh-tf'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderVehiculos);
+      document.getElementById(id).addEventListener('change', renderVehiculos);
+    });
+
+    window.openVehicleModal = (id = null, forceTf = false) => {
+      document.getElementById('veh-id').value = id || '';
+      if (id) {
+        const v = vehiculosList.find(x => x.id === id);
+        if (!v) return;
+        document.getElementById('vehicle-modal-title').textContent = 'Editar Vehículo';
+        document.getElementById('veh-modelo').value = v.modelo || '';
+        document.getElementById('veh-ppu').value = v.ppu || '';
+        document.getElementById('veh-estado').value = v.estado || 'Disponible';
+        document.getElementById('veh-tipo').value = v.tipo || 'Administrativo';
+        document.getElementById('veh-tf').checked = !!v.tf;
+        document.getElementById('veh-obs').value = v.obs || '';
+      } else {
+        document.getElementById('vehicle-modal-title').textContent = forceTf ? 'Agregar Vehículo a TF' : 'Agregar Vehículo';
+        document.getElementById('vehicle-form').reset();
+        document.getElementById('veh-tf').checked = !!forceTf;
+      }
+      openModal('vehicle-modal');
+    };
+
+    document.getElementById('vehicle-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('veh-id').value;
+      const payload = {
+        modelo: document.getElementById('veh-modelo').value.trim(),
+        ppu: document.getElementById('veh-ppu').value.trim().toUpperCase(),
+        estado: document.getElementById('veh-estado').value,
+        tipo: document.getElementById('veh-tipo').value,
+        tf: document.getElementById('veh-tf').checked,
+        obs: document.getElementById('veh-obs').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        if (useFirebase && currentUserAuth) {
+          if (id) await updateDoc(doc(colRef('vehiculos'), id), payload);
+          else await addDoc(colRef('vehiculos'), payload);
+        } else {
+          if (id) {
+            const i = vehiculosList.findIndex(x => x.id === id);
+            if (i > -1) vehiculosList[i] = { ...vehiculosList[i], ...payload };
+          } else {
+            vehiculosList.unshift({ id: 'lv-' + Date.now(), ...payload });
+          }
+          renderVehiculos();
+        }
+        showToast(id ? 'Vehículo actualizado.' : 'Vehículo agregado.');
+        closeModal('vehicle-modal');
+      } catch (err) {
+        showToast('Error al guardar vehículo.', 'error');
+      }
+    });
+
+    window.confirmDeleteVehicle = (id) => {
+      openConfirm('¿Eliminar este vehículo del registro operacional?', async () => {
+        if (useFirebase && currentUserAuth) {
+          await deleteDoc(doc(colRef('vehiculos'), id));
+        } else {
+          vehiculosList = vehiculosList.filter(x => x.id !== id);
+          renderVehiculos();
+        }
+        showToast('Vehículo eliminado.');
+      });
+    };
+
+    // -------------------- Users Management --------------------
+    function renderUsersTable() {
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = usersList.map(u => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(u.nombre)}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300">${escapeHtml(u.username)}</td>
+          <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">${escapeHtml(u.email)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.rol === 'Admin' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">${escapeHtml(u.rol)}</span></td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <button onclick="openUserModal('${u.id}')" class="p-1 rounded text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button onclick="confirmDeleteUser('${u.id}')" class="p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.openUserModal = (id = null) => {
+      document.getElementById('usr-id').value = id || '';
+      if (id) {
+        const u = usersList.find(x => x.id === id);
+        if (!u) return;
+        document.getElementById('user-modal-title').textContent = 'Editar Usuario';
+        document.getElementById('usr-nombre').value = u.nombre || '';
+        document.getElementById('usr-username').value = u.username || '';
+        document.getElementById('usr-password').value = u.password || '';
+        document.getElementById('usr-email').value = u.email || '';
+        document.getElementById('usr-rol').value = u.rol || 'Equipo';
+      } else {
+        document.getElementById('user-modal-title').textContent = 'Nuevo Usuario';
+        document.getElementById('user-form').reset();
+      }
+      openModal('user-modal');
+    };
+
+    document.getElementById('user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('usr-id').value;
+      const payload = {
+        nombre: document.getElementById('usr-nombre').value.trim(),
+        username: document.getElementById('usr-username').value.trim(),
+        password: document.getElementById('usr-password').value.trim(),
+        email: document.getElementById('usr-email').value.trim(),
+        rol: document.getElementById('usr-rol').value
+      };
+      if (useFirebase && currentUserAuth) {
+        if (id) await updateDoc(doc(colRef('usuarios'), id), payload);
+        else await addDoc(colRef('usuarios'), payload);
+      } else {
+        if (id) {
+          const i = usersList.findIndex(x => x.id === id);
+          if (i > -1) usersList[i] = { ...usersList[i], ...payload };
+        } else {
+          usersList.push({ id: 'lu-' + Date.now(), ...payload });
+        }
+        renderUsersTable();
+      }
+      showToast(id ? 'Usuario actualizado.' : 'Usuario agregado.');
+      closeModal('user-modal');
+    });
+
+    window.confirmDeleteUser = (id) => {
+      if (usersList.length <= 1) {
+        showToast('Debe existir al menos un usuario en el sistema.', 'error');
+        return;
+      }
+      openConfirm('¿Eliminar este usuario del equipo?', async () => {
+        if (useFirebase && currentUserAuth) {
+          await deleteDoc(doc(colRef('usuarios'), id));
+        } else {
+          usersList = usersList.filter(x => x.id !== id);
+          renderUsersTable();
+        }
+        showToast('Usuario eliminado.');
+      });
+    };
+
+    // -------------------- Config: GAS Webhook & Copy --------------------
+    document.getElementById('save-gas-btn').addEventListener('click', async () => {
+      gasWebhookUrl = document.getElementById('gas-webhook-input').value.trim();
+      if (useFirebase && currentUserAuth) {
+        await setDoc(doc(colRef('config'), 'general'), { gasWebhookUrl }, { merge: true });
+      }
+      showToast('URL del Webhook guardada.');
+    });
+
+    document.getElementById('copy-gas-code').addEventListener('click', () => {
+      const code = document.getElementById('gas-code-snippet').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Código de Apps Script copiado al portapapeles.');
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot
+    if (window.lucide) lucide.createIcons();
+    initFirebase();
+  </script>
+</body>
+</html>
